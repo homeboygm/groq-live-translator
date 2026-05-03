@@ -1,0 +1,24 @@
+#oc-pro-caption-bar {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 15, 15, 0.85);
+  backdrop-filter: blur(10px);
+  color: white;
+  padding: 20px 40px;
+  border-radius: 20px;
+  text-align: center;
+  z-index: 2147483647;
+  font-family: 'Inter', -apple-system, sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  min-width: 400px;
+  max-width: 80vw;
+  pointer-events: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

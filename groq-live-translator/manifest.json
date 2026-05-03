@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "OpenClaw Pro Translator (Groq)",
+  "version": "2.2",
+  "permissions": ["tabCapture", "storage", "scripting", "activeTab", "offscreen"],
+  "host_permissions": [
+    "https://api.groq.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["styles.css"]
+    }
+  ]
+}

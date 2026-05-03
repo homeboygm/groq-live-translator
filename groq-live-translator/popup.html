@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { width: 250px; padding: 20px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1a1a1a; color: white; }
+        h3 { margin-top: 0; color: #00ff7f; font-size: 18px; text-align: center; }
+        .field { margin-bottom: 12px; }
+        label { font-size: 12px; color: #aaa; display: block; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 8px; background: #333; color: white; border: 1px solid #444; border-radius: 6px; box-sizing: border-box; }
+        #startBtn { width: 100%; padding: 12px; cursor: pointer; background: #00ff7f; color: black; border: none; border-radius: 6px; font-weight: bold; transition: 0.3s; margin-top: 10px; }
+        #startBtn:hover { background: #00cc66; }
+        #stopBtn { width: 100%; padding: 10px; margin-top: 10px; cursor: pointer; background: transparent; color: #ff4d4d; border: 1px solid #ff4d4d; border-radius: 6px; transition: 0.3s; }
+        #stopBtn:hover { background: rgba(255, 77, 77, 0.1); }
+        #status { font-size: 11px; color: #666; margin-top: 15px; text-align: center; }
+    </style>
+</head>
+<body>
+    <h3>Groq Pro Translator</h3>
+    
+    <div class="field">
+        <label>API Key:</label>
+        <input type="password" id="apiKey" placeholder="请输入完整的 Groq API Key">
+    </div>
+
+    <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+        <div style="flex: 1;" class="field">
+            <label>输入语种:</label>
+            <select id="srcLang">
+                <option value="en">英语</option>
+                <option value="ja">日语</option>
+                <option value="ko">韩语</option>
+            </select>
+        </div>
+        <div style="flex: 1;" class="field">
+            <label>输出语种:</label>
+            <select id="tarLang">
+                <option value="中文">中文</option>
+                <option value="English">英语</option>
+                <option value="日本語">日语</option>
+            </select>
+        </div>
+    </div>
+
+    <button id="startBtn">开启实时翻译</button>
+    <button id="stopBtn">停止</button>
+    
+    <p id="status">准备就绪</p>
+    <script src="popup.js"></script>
+</body>
+</html>
