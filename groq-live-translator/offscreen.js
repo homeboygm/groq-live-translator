@@ -12,8 +12,12 @@ let nextAllowedWhisperAt = 0;
 const MIN_CHUNK_DURATION_MS = 3000;
 const MAX_CHUNK_DURATION_MS = 6000;
 
+const VALID_SRC_LANGS = new Set(["en", "ja", "ko"]);
+const VALID_TAR_LANGS = new Set(["中文", "English", "日本語"]);
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  console.log("📦 Offscreen 收到指令:", request.action);
+  if (sender.id !== chrome.runtime.id) return;
+
   if (request.action === "begin_capture") {
     startCapture(request.streamId, request.tabId).then(() => {
       sendResponse({ ok: true });
@@ -56,7 +60,6 @@ async function startCapture(streamId, tabId) {
       throw new Error("截取失败：stream 为空");
     }
 
-    console.log("✅ [Offscreen] 成功截取音频流！");
     const audio = new Audio();
     audio.srcObject = activeStream;
     await audio.play().catch(() => {});
@@ -79,7 +82,7 @@ async function startCapture(streamId, tabId) {
     processorNode.connect(audioContext.destination);
     scheduleFlushLoop();
   } catch (e) {
-    console.error("❌ [Offscreen] 启动崩溃:", e);
+    await stopCapture();
     throw e;
   }
 }
@@ -142,7 +145,6 @@ async function flushPcmChunk() {
 
   try {
     const wavBlob = pcmSamplesToWavBlob(mergedSamples, sampleRate);
-    console.log(`💾 [Offscreen] 捕获片段: ${wavBlob.size} bytes`);
     await processAudioInOffscreen(wavBlob);
   } finally {
     isProcessingChunk = false;
@@ -155,16 +157,17 @@ async function processAudioInOffscreen(wavBlob) {
   const apiKey = sanitizeApiKey(groq_config?.apiKey);
 
   if (!configResponse?.ok || !isValidGroqApiKey(apiKey)) {
-    console.error("❌ [Offscreen] 缺失配置 Groq Config");
     return;
   }
 
+  const srcLang = VALID_SRC_LANGS.has(groq_config.srcLang) ? groq_config.srcLang : "en";
+  const tarLang = VALID_TAR_LANGS.has(groq_config.tarLang) ? groq_config.tarLang : "中文";
+
   try {
-    console.log("📡 [Offscreen] 正在请求 Groq Whisper...");
     const formData = new FormData();
     formData.append("file", wavBlob, "audio.wav");
     formData.append("model", "whisper-large-v3");
-    formData.append("language", groq_config.srcLang);
+    formData.append("language", srcLang);
     formData.append("response_format", "json");
 
     const sttRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
@@ -185,11 +188,9 @@ async function processAudioInOffscreen(wavBlob) {
 
     const sttData = await sttRes.json();
     const text = sttData.text;
-    console.log("📝 [Offscreen] 识别到:", text);
 
     if (!text || text.trim().length < 2) return;
 
-    console.log("🌍 [Offscreen] 正在请求 Llama 3 翻译...");
     const transRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -199,7 +200,7 @@ async function processAudioInOffscreen(wavBlob) {
       body: JSON.stringify({
         model: "llama-3.3-70b-versatile",
         messages: [
-          { role: "system", content: `You are a professional real-time translator. Translate from ${groq_config.srcLang} to ${groq_config.tarLang}. Only return translation.` },
+          { role: "system", content: `You are a professional real-time translator. Translate from ${srcLang} to ${tarLang}. Only return translation.` },
           { role: "user", content: text }
         ],
         temperature: 0.3
@@ -213,7 +214,6 @@ async function processAudioInOffscreen(wavBlob) {
 
     const transData = await transRes.json();
     const translation = transData.choices?.[0]?.message?.content?.trim();
-    console.log("✅ [Offscreen] 翻译完成:", translation);
 
     if (activeTabId && translation) {
       const pushResponse = await chrome.runtime.sendMessage({
@@ -227,8 +227,8 @@ async function processAudioInOffscreen(wavBlob) {
         throw new Error(pushResponse?.error || "字幕推送失败");
       }
     }
-  } catch (e) {
-    console.error("❌ [Offscreen] 流程异常:", e.message);
+  } catch (_) {
+    // errors are silently discarded to avoid leaking user data
   }
 }
 
@@ -242,9 +242,7 @@ function scheduleFlushLoop() {
   }
 
   flushIntervalId = setInterval(() => {
-    flushPcmChunk().catch((error) => {
-      console.error("❌ [Offscreen] PCM 片段处理失败:", error.message);
-    });
+    flushPcmChunk().catch(() => {});
   }, chunkDurationMs);
 }
 
@@ -253,7 +251,6 @@ function handleWhisperRateLimit(errorText) {
   nextAllowedWhisperAt = Date.now() + retryAfterMs;
   chunkDurationMs = Math.min(MAX_CHUNK_DURATION_MS, chunkDurationMs + 1000);
   scheduleFlushLoop();
-  console.warn(`⏳ [Offscreen] Whisper 触发限流，${Math.ceil(retryAfterMs / 1000)} 秒后重试，分段调整为 ${chunkDurationMs}ms`);
 }
 
 function relaxWhisperRateLimit() {

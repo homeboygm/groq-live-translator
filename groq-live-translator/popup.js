@@ -59,7 +59,7 @@ document.getElementById('stopBtn').onclick = async () => {
 
 function maskKey(apiKey) {
   if (apiKey.length <= 8) return "已保存";
-  return `${apiKey.slice(0, 6)}...${apiKey.slice(-4)}`;
+  return `${apiKey.slice(0, 4)}••••${apiKey.slice(-2)}`;
 }
 
 function sanitizeApiKey(value) {

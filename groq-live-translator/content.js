@@ -1,22 +1,29 @@
-console.log("🚀 OpenClaw Pro Content Script 已加载！");
 let captionDiv;
 let originalHistory = [];
 let translatedHistory = [];
 const MAX_CAPTION_LINES = 3;
 
 function createCaptionBar() {
-  console.log("🛠️ 正在创建字幕显示条...");
   captionDiv = document.createElement('div');
   captionDiv.id = 'oc-pro-caption-bar';
-  captionDiv.innerHTML = `
-    <div id="oc-trans-text" style="font-size: 24px; font-weight: 600; margin-bottom: 8px;">准备就绪...</div>
-    <div id="oc-orig-text" style="font-size: 14px; opacity: 0.7;">等待音频信号...</div>
-  `;
+
+  const transEl = document.createElement('div');
+  transEl.id = 'oc-trans-text';
+  transEl.style.cssText = 'font-size: 24px; font-weight: 600; margin-bottom: 8px;';
+  transEl.textContent = '准备就绪...';
+
+  const origEl = document.createElement('div');
+  origEl.id = 'oc-orig-text';
+  origEl.style.cssText = 'font-size: 14px; opacity: 0.7;';
+  origEl.textContent = '等待音频信号...';
+
+  captionDiv.appendChild(transEl);
+  captionDiv.appendChild(origEl);
   document.body.appendChild(captionDiv);
 }
 
-chrome.runtime.onMessage.addListener((request) => {
-  console.log("📩 收到来自后台的消息:", request);
+chrome.runtime.onMessage.addListener((request, sender) => {
+  if (sender.id !== chrome.runtime.id) return;
   if (request.action === "update_caption") {
     if (!captionDiv) createCaptionBar();
     
