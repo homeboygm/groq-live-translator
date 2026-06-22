@@ -57,11 +57,15 @@ async function handleStartCapture(tabId) {
 
     console.log("✅ 获取到 Stream ID:", streamId);
 
-    await chrome.runtime.sendMessage({
+    const beginResponse = await chrome.runtime.sendMessage({
       action: "begin_capture",
       streamId,
       tabId
     });
+
+    if (!beginResponse?.ok) {
+      throw new Error(beginResponse?.error || "离屏文档启动捕获失败");
+    }
 
     return { ok: true };
   } catch (e) {

@@ -18,20 +18,29 @@ function createCaptionBar() {
 chrome.runtime.onMessage.addListener((request) => {
   console.log("📩 收到来自后台的消息:", request);
   if (request.action === "update_caption") {
-    if (!captionDiv) createCaptionBar();
-    
-    const transEl = document.getElementById('oc-trans-text');
-    const origEl = document.getElementById('oc-orig-text');
+    try {
+      if (!captionDiv) createCaptionBar();
 
-    translatedHistory = pushCaptionLine(translatedHistory, request.translated);
-    originalHistory = pushCaptionLine(originalHistory, request.original);
+      const transEl = document.getElementById('oc-trans-text');
+      const origEl = document.getElementById('oc-orig-text');
 
-    transEl.innerText = translatedHistory.join('\n');
-    origEl.innerText = originalHistory.join('\n');
+      if (!transEl || !origEl) {
+        console.error("❌ 字幕 DOM 元素未找到，无法更新字幕");
+        return;
+      }
 
-    captionDiv.style.animation = 'none';
-    captionDiv.offsetHeight; 
-    captionDiv.style.animation = 'fadeIn 0.3s ease-in';
+      translatedHistory = pushCaptionLine(translatedHistory, request.translated);
+      originalHistory = pushCaptionLine(originalHistory, request.original);
+
+      transEl.innerText = translatedHistory.join('\n');
+      origEl.innerText = originalHistory.join('\n');
+
+      captionDiv.style.animation = 'none';
+      captionDiv.offsetHeight;
+      captionDiv.style.animation = 'fadeIn 0.3s ease-in';
+    } catch (e) {
+      console.error("❌ 更新字幕失败:", e);
+    }
   }
 });
 

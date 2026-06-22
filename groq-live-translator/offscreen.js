@@ -59,7 +59,9 @@ async function startCapture(streamId, tabId) {
     console.log("✅ [Offscreen] 成功截取音频流！");
     const audio = new Audio();
     audio.srcObject = activeStream;
-    await audio.play().catch(() => {});
+    await audio.play().catch((e) => {
+      console.warn("⚠️ [Offscreen] 音频播放失败（可能为静音策略限制）:", e.message);
+    });
 
     pcmChunks = [];
     pcmSampleCount = 0;
@@ -119,7 +121,9 @@ async function stopCapture() {
   }
 
   if (contextToClose) {
-    await contextToClose.close().catch(() => {});
+    await contextToClose.close().catch((e) => {
+      console.warn("⚠️ [Offscreen] AudioContext 关闭失败:", e.message);
+    });
   }
 
   await delay(1200);
@@ -154,9 +158,12 @@ async function processAudioInOffscreen(wavBlob) {
   const groq_config = configResponse?.groq_config;
   const apiKey = sanitizeApiKey(groq_config?.apiKey);
 
-  if (!configResponse?.ok || !isValidGroqApiKey(apiKey)) {
-    console.error("❌ [Offscreen] 缺失配置 Groq Config");
-    return;
+  if (!configResponse?.ok) {
+    throw new Error(configResponse?.error || "无法读取 Groq 配置");
+  }
+
+  if (!isValidGroqApiKey(apiKey)) {
+    throw new Error("Groq API Key 无效或缺失，请在弹出窗口中重新配置");
   }
 
   try {
@@ -229,6 +236,14 @@ async function processAudioInOffscreen(wavBlob) {
     }
   } catch (e) {
     console.error("❌ [Offscreen] 流程异常:", e.message);
+    if (activeTabId) {
+      chrome.runtime.sendMessage({
+        action: "push_caption",
+        tabId: activeTabId,
+        original: "⚠️ 处理出错",
+        translated: e.message || "未知错误"
+      }).catch(() => {});
+    }
   }
 }
 
