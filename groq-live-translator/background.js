@@ -1,4 +1,6 @@
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id) return;
+
   if (request.action === "start_capture") {
     handleStartCapture(request.tabId).then(sendResponse);
     return true;
@@ -25,8 +27,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 async function handleStartCapture(tabId) {
-  console.log("收到启动指令，准备创建离屏文档...");
-
   if (!tabId) {
     return { ok: false, error: "缺失目标标签页" };
   }
@@ -44,7 +44,6 @@ async function handleStartCapture(tabId) {
       streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
     } catch (e) {
       if (e.message?.includes("active stream")) {
-        console.warn("⚠️ 检测到已存在活跃流，尝试停止并重启...");
         const stopResponse = await chrome.runtime.sendMessage({ action: "stop_capture_offscreen" });
         if (!stopResponse?.ok) {
           throw new Error(stopResponse?.error || "旧音频流停止失败");
@@ -55,8 +54,6 @@ async function handleStartCapture(tabId) {
       }
     }
 
-    console.log("✅ 获取到 Stream ID:", streamId);
-
     await chrome.runtime.sendMessage({
       action: "begin_capture",
       streamId,
@@ -65,7 +62,6 @@ async function handleStartCapture(tabId) {
 
     return { ok: true };
   } catch (e) {
-    console.error("❌ 启动捕获失败:", e);
     return { ok: false, error: e.message || "启动捕获失败" };
   }
 }
@@ -79,7 +75,6 @@ async function handleStopCapture() {
     }
     return { ok: true };
   } catch (e) {
-    console.error("❌ 停止捕获失败:", e);
     return { ok: false, error: e.message || "停止失败" };
   }
 }
@@ -98,7 +93,6 @@ async function handlePushCaption(tabId, original, translated) {
 
     return { ok: true };
   } catch (e) {
-    console.error("❌ 推送字幕失败:", e);
     return { ok: false, error: e.message || "推送字幕失败" };
   }
 }
