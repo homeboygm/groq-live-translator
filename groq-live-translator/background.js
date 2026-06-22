@@ -1,3 +1,5 @@
+importScripts('shared.js');
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "start_capture") {
     handleStartCapture(request.tabId).then(sendResponse);
@@ -136,6 +138,4 @@ async function getMediaStreamIdWithRetry(tabId) {
   }
 }
 
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+

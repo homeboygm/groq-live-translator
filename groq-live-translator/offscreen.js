@@ -232,10 +232,6 @@ async function processAudioInOffscreen(wavBlob) {
   }
 }
 
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 function scheduleFlushLoop() {
   if (flushIntervalId) {
     clearInterval(flushIntervalId);
@@ -328,13 +324,4 @@ function writeAscii(view, offset, text) {
   }
 }
 
-function sanitizeApiKey(value) {
-  return String(value || "")
-    .replace(/\u2026/g, "")
-    .replace(/\s+/g, "")
-    .trim();
-}
 
-function isValidGroqApiKey(value) {
-  return /^gsk_[\x21-\x7E]+$/.test(value);
-}
